@@ -1,8 +1,17 @@
-<!doctype html><!-- darts-54595de116d381a9937aad88eff80e5d -->
+<!doctype html><!-- darts-db6194ac8dedd842ae58b791c7819998 -->
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>World Darts Championship | 2026/27</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#eef3f4;color:#153346;font:14px/1.45 system-ui,sans-serif}main{max-width:1480px;margin:auto;padding:16px}header{background:#103247;color:white;padding:20px 24px;border-radius:12px;border-left:6px solid #27bf9d}h1,h2,h3,p{margin:5px 0 10px}h1{font-size:clamp(22px,3vw,32px)}small{letter-spacing:2px;color:#8cf1d3;font-weight:700}button,select,input{font:inherit;color:inherit;background:white;border:1px solid #c4d3db;border-radius:6px;padding:7px 10px;cursor:pointer}button:hover:enabled,button.on{background:#086859;color:white}button:disabled{background:#e4ecf0;color:#617784;cursor:default}nav,.bar{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin:14px 0}.bar{justify-content:space-between}section{background:white;border-radius:10px;padding:14px}.scroll{overflow:auto}.draw{display:flex;gap:16px;min-width:1130px}.col{flex:1;min-width:0}.cap{background:#dfeaec;font-weight:bold;text-align:center;padding:6px;border-radius:5px}.slot{display:flex;align-items:center;position:relative}.col:not(:last-child) .slot:after{content:"";position:absolute;left:100%;height:50%;width:8px;border-right:1px solid #91abb6}.slot:nth-child(even):after{top:50%;border-top:1px solid #91abb6}.slot:nth-child(odd):after{bottom:50%;border-bottom:1px solid #91abb6}.col:not(:first-child) .slot:before{content:"";position:absolute;right:100%;width:8px;border-top:1px solid #91abb6}.game{width:100%;padding:2px 6px;font-size:12px;text-align:left}.game div{display:flex;justify-content:space-between}.win{font-weight:bold;color:#06815e}.game:hover .win{color:inherit}.fixed{background:#fff0c9}.played{background:#cef2e5}table{border-collapse:collapse;width:100%;white-space:nowrap;font-variant-numeric:tabular-nums}td,th{text-align:right;padding:7px 9px;border-bottom:1px solid #e3ebee}td:first-child,th:first-child{text-align:left}th{background:#153b51;color:white;position:sticky;top:0}th button{background:transparent;border:0;padding:0}tr:nth-child(even){background:#f0f6f7}.best{background:#c8f4e5;font-weight:bold}.link{color:#096453;text-decoration:underline;padding:0;border:0;background:transparent}dialog{color:inherit;border:0;border-radius:12px;width:min(1050px,96vw);max-height:92vh;padding:20px}dialog::backdrop{background:#0a233ba8}.side{display:flex;gap:12px;flex-wrap:wrap}.side>div{flex:1;min-width:250px}footer{color:#526978;font-size:13px;padding:12px 0}a{color:#126957}#list{max-height:72vh}#top{float:right}#err{color:#903915} @media(max-width:650px){main,section,dialog{padding:9px}nav{flex-wrap:nowrap;overflow:auto}nav button{white-space:nowrap}td,th{padding:6px;font-size:13px}}
+#list .scroll{max-height:72vh}
+.forecast thead{position:sticky;top:0;z-index:1}
+.forecast th{position:static;text-align:center}
+.forecast th[scope=colgroup]{border-left:2px solid white}
+.forecast thead tr+tr th{background:#26536a}
+.forecast thead tr+tr th:nth-child(even){background:#086859}
+.forecast td:nth-child(2n+3):nth-child(-n+11){color:#07594f;background:#e5f5f0;font-weight:650}
+.forecast td:nth-child(even):nth-child(-n+10){border-left:2px solid #dfeaec}
+.forecast th button{width:100%}
 </style>
 <main><header><small>2026 / 27 &nbsp; • &nbsp; DARTS</small><h1>World Darts Championship</h1><div id="summary"></div></header>
 <nav id="tabs"></nav><section id="panel"></section>
@@ -92,13 +101,29 @@ function fmt(k,v){
  if(k.startsWith('Price'))return v.toFixed(2)
  return num(v)
 }
+function forecastTable(keys,body){
+ const stages=['Reach Round 4','Reach Quarter-final','Reach Semi-final','Reach Final','Win Tournament']
+ const col=(i,label=keys[i],group='')=>{
+   const order=keys[i]===sortKey?(direction===1?'ascending':'descending'):'none'
+   const span=group?'':' rowspan="2"'
+   return '<th scope="col"'+span+' aria-sort="'+order+'"><button aria-label="'+(group?group+' · ':'')+label+'" onclick="sortBy(Object.keys(rows[0])['+i+'])">'+label+(order==='none'?'':direction===1?' ↑':' ↓')+'</button></th>'
+ }
+ const groups=stages.map(stage=>'<th scope="colgroup" colspan="2">'+stage+'</th>').join('')
+ const models=stages.map((stage,i)=>col(2*i+1,'Form',stage)+col(2*i+2,'Blend',stage)).join('')
+ const extra=keys.slice(11).map((_,i)=>col(i+11)).join('')
+ const header='<thead><tr>'+col(0)+groups+extra+'</tr><tr>'+models+'</tr></thead>'
+ return '<div class="scroll"><table class="forecast">'+header+'<tbody>'+body.map(row=>'<tr>'+row.map(value=>'<td>'+value+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'
+}
 function sortBy(k){direction=k===sortKey?-direction:1;sortKey=k;render()}
 function render(){
  let term=get('search').value.toLowerCase(),active=get('remain')?.checked
  let list=rows.filter(x=>(!active||D.active.includes(x.Player))&&Object.values(x).some(v=>String(v).toLowerCase().includes(term)))
  if(sortKey)list.sort((x,y)=>direction*(typeof x[sortKey]==='number'?x[sortKey]-y[sortKey]:String(x[sortKey]).localeCompare(y[sortKey])))
  const keys=Object.keys(rows[0])
- get('list').innerHTML=table(keys.map((k,i)=>'<button onclick="sortBy(Object.keys(rows[0])['+i+'])">'+k+(k===sortKey?(direction===1?' ↑':' ↓'):'')+'</button>'),list.map(x=>keys.map(k=>k==='Player'?'<button class="link" onclick="profile(this.textContent)">'+x[k]+'</button>':fmt(k,x[k]))))
+ const body=list.map(x=>keys.map(k=>k==='Player'?'<button class="link" onclick="profile(this.textContent)">'+x[k]+'</button>':fmt(k,x[k])))
+ const previous=get('list').querySelector('.scroll')?.scrollLeft||0
+ get('list').innerHTML=page===2?forecastTable(keys,body):table(keys.map((k,i)=>'<button onclick="sortBy(Object.keys(rows[0])['+i+'])">'+k+(k===sortKey?(direction===1?' ↑':' ↓'):'')+'</button>'),body)
+ get('list').querySelector('.scroll').scrollLeft=previous
  get('count').textContent=list.length+' rows'
 }
 function view(idx){
